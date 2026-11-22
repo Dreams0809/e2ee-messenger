@@ -5,8 +5,12 @@ instead of touching the `cryptography` library directly.
 """
 import os
 
-from cryptography.exceptions import InvalidTag
-from cryptography.hazmat.primitives import hashes
+from cryptography.exceptions import InvalidSignature, InvalidTag
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import (
+    Ed25519PrivateKey,
+    Ed25519PublicKey,
+)
 from cryptography.hazmat.primitives.asymmetric.x25519 import (
     X25519PrivateKey,
     X25519PublicKey,
@@ -63,3 +67,39 @@ def decrypt(key: bytes, blob: bytes, associated_data: bytes = b"") -> bytes:
         return ChaCha20Poly1305(key).decrypt(nonce, ciphertext, associated_data)
     except InvalidTag:
         raise DecryptionError("authentication failed") from None
+
+
+class SignatureError(Exception):
+    """Raised when a signature does not verify."""
+
+
+def public_bytes(public) -> bytes:
+    """Serialize an X25519 or Ed25519 public key to 32 raw bytes."""
+    return public.public_bytes(
+        serialization.Encoding.Raw, serialization.PublicFormat.Raw
+    )
+
+
+def x25519_public_from_bytes(data: bytes) -> X25519PublicKey:
+    return X25519PublicKey.from_public_bytes(data)
+
+
+def ed25519_public_from_bytes(data: bytes) -> Ed25519PublicKey:
+    return Ed25519PublicKey.from_public_bytes(data)
+
+
+def generate_signing_keypair() -> tuple[Ed25519PrivateKey, Ed25519PublicKey]:
+    private = Ed25519PrivateKey.generate()
+    return private, private.public_key()
+
+
+def sign(private: Ed25519PrivateKey, message: bytes) -> bytes:
+    return private.sign(message)
+
+
+def verify(public: Ed25519PublicKey, signature: bytes, message: bytes) -> None:
+    """Return None if valid; raise SignatureError if not."""
+    try:
+        public.verify(signature, message)
+    except InvalidSignature:
+        raise SignatureError("bad signature") from None

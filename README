@@ -1,0 +1,29 @@
+So step1_primi is a walk through on how two people sned each other a secret messahe over an insecure conncetion. It does 4 things:
+1. Alice and Bob each make a keypair
+    Each gets a private key and a public key 
+2. They agree on a shared secret without ever sending it
+    Alice uses her private key to decrypt Bobs public key and Bob uses his private key to decrypt the public key. if both get the same value the conenction is secure. the assert line proves it. Someone watching the network only sees the public keys, which isnt enough to work out the secret. This is the Diffie-Hellman key exchange.
+3. The shared secret is turned into a proper encryption key
+    HKDF takes that raw value and produces a clean 32-byte key. This is a cleanup step, because raw DH output isnt safe to use directly.
+4. A message is encrypted, decrypted, and tampering is detected
+    Alice encrypts "hello bob" with the key, producing unreadable ciphertext.
+    Its decrypted again, giving back "hello bob".
+    Then one bit of the ciphertext is flipped, and decryption fails. That shows the message cant be altered without being noticed.
+
+The big picture:
+The script doesnt build anything reusable yet. Its there so you can see the three operations that every secure messenger is built from:
+
+    Key exchange: agree on a secret in public.
+    
+    Key derivation: turn it into a good key.
+    
+    Authenticated encryption: keep messages private and tamper-proof.
+
+Step 2.
+
+We tested each function from the test folder to see if each claim is true 
+if a later change accidentally breaks one of these properties, a test turns red immediately. That safety net is what lets us build the ratchet on top without worrying the foundation is shaky. For example if we make the nonce a fixed value there would be an error, meaning youre sending the same key 
+
+Step 3.
+Initial handshake (simplified X3DH)
+
