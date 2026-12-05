@@ -6,6 +6,14 @@ from messenger import primitives as p
 from messenger.handshake import HandshakeError, LocalKeys, initiate, respond
 
 
+# DH1 = DH(IK_A, SPK_B)    -> proves Alice is Alice
+# DH2 = DH(EK_A, IK_B)     -> proves Bob is Bob
+# DH3 = DH(EK_A, SPK_B)    -> forward secrecy
+# DH4 = DH(EK_A, OPK_B)    -> extra forward secrecy (only if an OPK is available)
+
+# shared_secret = KDF( 0xFF*32 || DH1 || DH2 || DH3 || DH4 )
+
+
 def test_both_sides_derive_same_secret():
     alice, bob = LocalKeys(), LocalKeys()
     sk_a, ad_a, msg = initiate(alice, bob.take_bundle())

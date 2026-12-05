@@ -6,7 +6,7 @@ instead of touching the `cryptography` library directly.
 import os
 
 from cryptography.exceptions import InvalidSignature, InvalidTag
-from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives import hashes, hmac, serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import (
     Ed25519PrivateKey,
     Ed25519PublicKey,
@@ -103,3 +103,9 @@ def verify(public: Ed25519PublicKey, signature: bytes, message: bytes) -> None:
         public.verify(signature, message)
     except InvalidSignature:
         raise SignatureError("bad signature") from None
+
+def hmac_sha256(key: bytes, data: bytes) -> bytes:
+    """Keyed one-way function. Used to step the ratchet chains."""
+    h = hmac.HMAC(key, hashes.SHA256())
+    h.update(data)
+    return h.finalize()
