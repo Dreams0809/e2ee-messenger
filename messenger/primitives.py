@@ -104,6 +104,7 @@ def verify(public: Ed25519PublicKey, signature: bytes, message: bytes) -> None:
     except InvalidSignature:
         raise SignatureError("bad signature") from None
 
+
 def hmac_sha256(key: bytes, data: bytes) -> bytes:
     """Keyed one-way function. Used to step the ratchet chains."""
     h = hmac.HMAC(key, hashes.SHA256())

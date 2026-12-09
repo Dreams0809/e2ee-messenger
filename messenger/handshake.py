@@ -57,6 +57,16 @@ class LocalKeys:
             one_time_prekey=opk,
         )
 
+    def export_public(self) -> dict:
+        """Everything a user uploads to the relay server. Public data only."""
+        return {
+            "identity_dh": p.public_bytes(self.ik_pub),
+            "identity_sign": p.public_bytes(self.sign_pub),
+            "signed_prekey": p.public_bytes(self.spk_pub),
+            "signed_prekey_sig": self.spk_sig,
+            "one_time_prekeys": list(self._available_opks),
+        }
+
 
 def initiate(alice: LocalKeys, bundle: PrekeyBundle):
     """Alice starts a session. Returns (shared_secret, associated_data, message)."""

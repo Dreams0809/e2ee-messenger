@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E2EE Messenger | Educational Signal-style protocol in Python</title>
+<meta name="description" content="An educational end-to-end encrypted messenger in Python implementing X3DH-style key agreement and the Double Ratchet, with tests for every security property.">
+<style>
+  :root {
+    --bg: #fafaf7; --fg: #1c1c1a; --muted: #62625c; --card: #ffffff;
+    --line: #e4e3dc; --accent: #0f6e56; --accent-bg: #e1f5ee; --code-bg: #f1f0ea;
+    --warn-bg: #faeeda; --warn-fg: #633806;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161614; --fg: #ecebe4; --muted: #a3a29a; --card: #1f1f1c;
+      --line: #34332f; --accent: #5dcaa5; --accent-bg: #0b3a2e; --code-bg: #262622;
+      --warn-bg: #3b2a0c; --warn-fg: #f0c987;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--fg);
+    font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 0 22px; }
+  header.top { border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 5; }
+  header.top .wrap { display: flex; justify-content: space-between; align-items: center; height: 54px; }
+  header.top a { color: var(--muted); text-decoration: none; margin-left: 18px; font-size: 14px; }
+  header.top a:hover { color: var(--fg); }
+  .brand { font-weight: 600; color: var(--fg) !important; margin-left: 0 !important; font-size: 15px !important; }
+  .hero { padding: 64px 0 40px; }
+  .eyebrow { color: var(--accent); font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+  h1 { font-size: 42px; line-height: 1.15; margin: 10px 0 16px; letter-spacing: -0.02em; }
+  .lead { font-size: 19px; color: var(--muted); max-width: 640px; margin: 0 0 26px; }
+  .btns a {
+    display: inline-block; padding: 10px 18px; border-radius: 8px; text-decoration: none;
+    font-weight: 600; font-size: 15px; margin: 0 10px 10px 0; border: 1px solid var(--line);
+    color: var(--fg); background: var(--card);
+  }
+  .btns a.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  @media (prefers-color-scheme: dark) { .btns a.primary { color: #04342c; } }
+  .badges { margin-top: 6px; }
+  .badge { display: inline-block; font-size: 12.5px; padding: 3px 10px; border-radius: 99px; background: var(--accent-bg); color: var(--accent); margin: 0 6px 6px 0; font-weight: 600; }
+  section { padding: 34px 0; border-top: 1px solid var(--line); }
+  h2 { font-size: 26px; margin: 0 0 6px; letter-spacing: -0.01em; }
+  h3 { font-size: 17px; margin: 22px 0 6px; }
+  p { margin: 8px 0 14px; }
+  .sub { color: var(--muted); margin-top: 0; }
+  .notice { background: var(--warn-bg); color: var(--warn-fg); padding: 12px 16px; border-radius: 8px; font-size: 14.5px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-top: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+  .card h3 { margin: 0 0 4px; font-size: 16px; }
+  .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 14px 0; background: var(--card); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); background: var(--code-bg); }
+  tr:last-child td { border-bottom: none; }
+  code, pre { font-family: ui-monospace, "SF Mono", Consolas, monospace; }
+  code { background: var(--code-bg); padding: 1px 6px; border-radius: 4px; font-size: 13.5px; }
+  pre { background: var(--code-bg); padding: 16px 18px; border-radius: 10px; overflow-x: auto; font-size: 13.5px; line-height: 1.55; border: 1px solid var(--line); }
+  pre code { background: none; padding: 0; }
+  ul { padding-left: 20px; } li { margin: 5px 0; }
+  .steps { list-style: none; padding: 0; margin: 14px 0; }
+  .steps li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); margin: 0; }
+  .steps li:last-child { border-bottom: none; }
+  .pill { flex: none; font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; margin-top: 3px; }
+  .done { background: var(--accent-bg); color: var(--accent); }
+  .todo { background: var(--code-bg); color: var(--muted); }
+  .flow { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 8px; align-items: center; margin: 18px 0; text-align: center; }
+  .flow .box { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 8px; font-size: 14px; }
+  .flow .box small { display: block; color: var(--muted); font-size: 12.5px; }
+  .flow .arrow { color: var(--muted); font-size: 20px; }
+  @media (max-width: 620px) {
+    h1 { font-size: 32px; }
+    .flow { grid-template-columns: 1fr; } .flow .arrow { transform: rotate(90deg); }
+  }
+  footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--muted); font-size: 14px; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top">E2EE Messenger</a>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#tests">Tests</a>
+      <a href="#threat">Threat model</a>
+      <a href="#run">Try it</a>
+      <a href="https://github.com/Dreams0809/e2ee-messenger">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap" id="top">
+
+  <div class="hero">
+    <div class="eyebrow">Applied cryptography project</div>
+    <h1>An end-to-end encrypted messenger, built from the primitives up.</h1>
+    <p class="lead">A Python implementation of Signal-style key agreement (X3DH) and the Double Ratchet, built one layer at a time. Every security claim is backed by an automated test, and every limitation is documented.</p>
+    <div class="btns">
+      <a class="primary" href="https://github.com/Dreams0809/e2ee-messenger">View source on GitHub</a>
+      <a href="#run">Try it</a>
+      <a href="#how">See how it works</a>
+    </div>
+    <div class="badges">
+      <span class="badge">Python</span><span class="badge">X25519</span><span class="badge">Ed25519</span><span class="badge">HKDF-SHA256</span><span class="badge">ChaCha20-Poly1305</span><span class="badge">pytest</span>
+    </div>
+    <p class="notice" style="margin-top:18px"><strong>Educational project.</strong> This has not been security audited and should not be used to protect real communications.</p>
+  </div>
+
+  <section id="about">
+    <h2>What this project is</h2>
+    <p class="sub">The goal is to understand how modern secure messengers work by building one, not by wrapping a ready-made protocol library.</p>
+    <div class="grid">
+      <div class="card"><h3>Hard-to-misuse crypto layer</h3><p>One module is the only code that touches the crypto library. Nonces are generated internally, and all failures raise one uniform error.</p></div>
+      <div class="card"><h3>Asynchronous key agreement</h3><p>Two people who have never talked agree on a secret while one of them is offline, using signed and one-time prekeys.</p></div>
+      <div class="card"><h3>Tests as proof</h3><p>Each security property (confidentiality, integrity, forged-prekey rejection, one-time key reuse) has a test that fails if it breaks.</p></div>
+    </div>
+  </section>
+
+  <section id="progress">
+    <h2>Progress</h2>
+    <ul class="steps">
+      <li><span class="pill done">Done</span><div><strong>Crypto primitives.</strong> X25519 key exchange, HKDF key derivation, ChaCha20-Poly1305 authenticated encryption.</div></li>
+      <li><span class="pill done">Done</span><div><strong>Initial handshake.</strong> Simplified X3DH with signed prekeys and one-time prekeys.</div></li>
+      <li><span class="pill done">Done</span><div><strong>Symmetric ratchet.</strong> A fresh key for every message, giving forward secrecy.</div></li>
+      <li><span class="pill done">Done</span><div><strong>DH ratchet.</strong> The full Double Ratchet, adding post-compromise security.</div></li>
+      <li><span class="pill done">Done</span><div><strong>Out-of-order messages.</strong> Lost, delayed and reordered messages decrypt safely, with bounded key storage.</div></li>
+      <li><span class="pill done">Done</span><div><strong>Relay server and CLI client.</strong> An untrusted relay that only sees ciphertext, plus safety numbers and key pinning.</div></li>
+      <li><span class="pill done">Done</span><div><strong>Threat model, CI and demo.</strong> Documented attacker model, automated tests on every push, and a narrated demo script.</div></li>
+    </ul>
+  </section>
+
+  <section id="how">
+    <h2>How the handshake works</h2>
+    <p class="sub">Alice wants to message Bob, but Bob is offline and they have never spoken.</p>
+    <div class="flow">
+      <div class="box"><strong>Bob</strong><small>uploads a signed prekey bundle ahead of time</small></div>
+      <div class="arrow">&rarr;</div>
+      <div class="box"><strong>Server</strong><small>stores and relays public keys only</small></div>
+      <div class="arrow">&rarr;</div>
+      <div class="box"><strong>Alice</strong><small>verifies the signature, then derives the secret</small></div>
+    </div>
+
+    <table>
+      <thead><tr><th>Key</th><th>Owner</th><th>Lifetime</th><th>Purpose</th></tr></thead>
+      <tbody>
+        <tr><td>Identity key (IK)</td><td>Each user</td><td>Long-term</td><td>Authenticates the user</td></tr>
+        <tr><td>Signed prekey (SPK)</td><td>Bob</td><td>Medium-term</td><td>Published and signed by Bob's identity</td></tr>
+        <tr><td>One-time prekey (OPK)</td><td>Bob</td><td>Single use</td><td>Extra forward secrecy</td></tr>
+        <tr><td>Ephemeral key (EK)</td><td>Alice</td><td>One handshake</td><td>Fresh randomness per session</td></tr>
+      </tbody>
+    </table>
+
+<pre><code>DH1 = DH(IK_A, SPK_B)
+DH2 = DH(EK_A, IK_B)
+DH3 = DH(EK_A, SPK_B)
+DH4 = DH(EK_A, OPK_B)     # only if an OPK is available
+
+shared_secret = HKDF( 0xFF*32 || DH1 || DH2 || DH3 || DH4 )</code></pre>
+
+    <h3>Why each piece matters</h3>
+    <ul>
+      <li><strong>Signature check.</strong> Alice verifies Bob's Ed25519 signature on the signed prekey before trusting the bundle, so a malicious server cannot swap in its own key.</li>
+      <li><strong>Identity keys in the mix.</strong> DH1 and DH2 bind both identities into the secret, so neither side can be impersonated.</li>
+      <li><strong>Ephemeral and one-time keys.</strong> DH3 and DH4 ensure that stealing a long-term key later does not reveal old sessions.</li>
+      <li><strong>Deleting used OPKs.</strong> Bob destroys each one-time private key after use, so a past secret cannot be recomputed even from a seized device.</li>
+    </ul>
+  </section>
+
+  <section id="tests">
+    <h2>Security properties, verified by tests</h2>
+    <p class="sub">The suite has 56 passing tests, from unit tests to real network connections against the relay. Each one maps to a claim.</p>
+    <table>
+      <thead><tr><th>Property</th><th>What the test checks</th></tr></thead>
+      <tbody>
+        <tr><td>Agreement</td><td>Both parties derive the same secret and associated data</td></tr>
+        <tr><td>Confidentiality</td><td>A wrong key cannot decrypt; a third party derives a different secret</td></tr>
+        <tr><td>Integrity</td><td>A flipped bit, truncated message, or altered associated data is rejected</td></tr>
+        <tr><td>Freshness</td><td>Identical plaintexts encrypt differently; each handshake yields a new secret</td></tr>
+        <tr><td>Prekey authenticity</td><td>A forged or tampered signed prekey is rejected</td></tr>
+        <tr><td>One-time use</td><td>One-time prekeys and skipped message keys cannot be reused</td></tr>
+        <tr><td>Forward secrecy</td><td>A stolen chain key cannot decrypt earlier messages</td></tr>
+        <tr><td>Post-compromise security</td><td>After the next DH ratchet, a stolen key reveals nothing new</td></tr>
+        <tr><td>Loss and reordering</td><td>Out-of-order, lost, and late messages from an old chain still decrypt</td></tr>
+        <tr><td>Hostile input</td><td>Forged counters, oversized skips, malformed JSON and bad base64 are rejected without corrupting state</td></tr>
+        <tr><td>Untrusted relay</td><td>The plaintext never appears in anything the relay stores; a tampering relay is detected</td></tr>
+        <tr><td>Key substitution</td><td>A changed identity key is refused, and safety numbers match on both sides</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="threat">
+    <h2>Threat model</h2>
+    <div class="grid">
+      <div class="card"><h3>Attacker can</h3><p>Read and modify all network traffic, and fully control the relay server.</p></div>
+      <div class="card"><h3>Goals</h3><p>Message contents stay confidential, messages cannot be forged or altered undetected, and a stolen long-term key does not expose past sessions.</p></div>
+      <div class="card"><h3>Out of scope</h3><p>Malware on a device, metadata (who talks to whom and when), and side-channel attacks.</p></div>
+    </div>
+
+    <h3>Known limitations</h3>
+    <ul>
+      <li><strong>Identity is trust-on-first-use.</strong> A malicious relay could swap keys the first time two users talk. Users can detect it by comparing safety numbers out-of-band.</li>
+      <li><strong>No transport encryption.</strong> Message contents are end-to-end encrypted, but the relay uses plain TCP, so metadata and login tokens are visible.</li>
+      <li><strong>In-memory sessions.</strong> Restarting a client loses its keys and conversations.</li>
+      <li><strong>Metadata is visible</strong> to the relay: who talks to whom, when, and message sizes.</li>
+      <li><strong>Not audited.</strong> Built for learning, not production.</li>
+    </ul>
+  </section>
+
+  <section id="run">
+    <h2>Try it</h2>
+    <p class="sub">Requires Python 3.10 or newer. Nothing leaves your machine.</p>
+<pre><code>git clone https://github.com/Dreams0809/e2ee-messenger.git
+cd e2ee-messenger
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python demo.py                   # narrated demo: what the relay can and cannot see
+python -m pytest -v              # 56 tests</code></pre>
+    <p>For a real chat, run the relay with <code>python -m messenger.server --log-traffic</code> in one terminal and a client with <code>python -m messenger.cli --user alice</code> in two others. The relay's log shows only ciphertext.</p>
+  </section>
+
+  <section id="refs">
+    <h2>References</h2>
+    <ul>
+      <li><a href="https://signal.org/docs/specifications/x3dh/">Signal: The X3DH Key Agreement Protocol</a></li>
+      <li><a href="https://signal.org/docs/specifications/doubleratchet/">Signal: The Double Ratchet Algorithm</a></li>
+      <li><a href="https://cryptography.io">Python cryptography library</a></li>
+    </ul>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    Built by <strong>Bryan Edmonson</strong> &middot;
+    <a href="https://github.com/Dreams0809/e2ee-messenger">Source</a> &middot;
+    <a href="https://www.linkedin.com/in/bryanedm">LinkedIn</a>
+  </div>
+</footer>
+
+</body>
+</html>
