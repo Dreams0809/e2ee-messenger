@@ -76,6 +76,48 @@
     h1 { font-size: 32px; }
     .flow { grid-template-columns: 1fr; } .flow .arrow { transform: rotate(90deg); }
   }
+  /* Playground */
+  .pg { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin: 16px 0 8px; }
+  .pg-status { font-size: 14px; color: var(--muted); padding: 2px 4px 10px; }
+  .pg-status.ok { color: var(--accent); }
+  .pg-status.err { color: var(--warn-fg); background: var(--warn-bg); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+  .pg-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; padding: 0 4px 10px; }
+  .pg-bar label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
+  .pg button { font: inherit; font-size: 13.5px; font-weight: 600; padding: 6px 12px; border-radius: 7px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+  .pg button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .pg button:disabled { opacity: .5; cursor: default; }
+  .pg-grid { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 10px; }
+  .pg-col { display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .pg-relay { background: var(--code-bg); }
+  .pg-head { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .pg-head small { color: var(--muted); font-size: 12px; }
+  .pg-msgs { height: 300px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .pg-msg { max-width: 88%; padding: 6px 10px; border-radius: 10px; font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+  .pg-msg.out { align-self: flex-end; background: var(--accent); color: #fff; }
+  @media (prefers-color-scheme: dark) { .pg-msg.out { color: #04342c; } }
+  .pg-msg.in { align-self: flex-start; background: var(--accent-bg); color: var(--fg); }
+  .pg-note { font-size: 12.5px; color: var(--muted); font-style: italic; }
+  .pg-note.bad { color: var(--warn-fg); background: var(--warn-bg); font-style: normal; padding: 5px 8px; border-radius: 6px; }
+  .pg-form { display: flex; gap: 6px; padding: 8px; border-top: 1px solid var(--line); }
+  .pg-form input { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 6px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
+  .pg-form input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .pg-pkt { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; }
+  .pg-pkt .meta { display: flex; justify-content: space-between; gap: 6px; font-weight: 600; margin-bottom: 4px; }
+  .pg-pkt .meta span:last-child { color: var(--muted); font-weight: 400; }
+  .pg-pkt dl { display: grid; grid-template-columns: auto 1fr; gap: 1px 8px; margin: 0 0 6px; color: var(--muted); }
+  .pg-pkt dd { margin: 0; font-family: ui-monospace, "SF Mono", Consolas, monospace; color: var(--fg); overflow-wrap: anywhere; }
+  .pg-pkt .new { color: var(--accent); font-family: system-ui, sans-serif; font-weight: 600; }
+  .pg-pkt .acts { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .pg-pkt .acts button { padding: 3px 9px; font-size: 12.5px; }
+  .pg-pkt .state { color: var(--muted); font-size: 12px; }
+  .pg-safety { font-size: 13.5px; color: var(--muted); padding: 10px 4px 2px; }
+  .pg-safety code { font-size: 13px; }
+  details.local { margin-top: 18px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 16px; background: var(--card); }
+  details.local summary { cursor: pointer; font-weight: 600; font-size: 15px; }
+  @media (max-width: 760px) {
+    .pg-grid { grid-template-columns: 1fr; }
+    .pg-msgs { height: 220px; }
+  }
   footer { border-top: 1px solid var(--line); padding: 28px 0 48px; color: var(--muted); font-size: 14px; }
   footer a { color: var(--accent); }
 </style>
@@ -214,7 +256,44 @@ shared_secret = HKDF( 0xFF*32 || DH1 || DH2 || DH3 || DH4 )</code></pre>
 
   <section id="run">
     <h2>Try it</h2>
-    <p class="sub">Requires Python 3.10 or newer. Nothing leaves your machine.</p>
+    <p class="sub">This is the project's real Python code running in your browser, with nothing to install. Alice and Bob chat on either side; you are the relay in the middle and see only what a relay sees. Nothing is sent to any server.</p>
+
+    <div class="pg" id="pg">
+      <div class="pg-status" id="pg-status" role="status">Loading Python and the crypto library in your browser (about 10 MB, first visit only)&hellip;</div>
+      <div class="pg-bar">
+        <label><input type="checkbox" id="pg-auto" checked> Relay delivers messages automatically</label>
+        <button type="button" id="pg-reset" disabled>New keys</button>
+      </div>
+      <div class="pg-grid">
+        <div class="pg-col">
+          <div class="pg-head"><strong>Alice</strong><small>her device</small></div>
+          <div class="pg-msgs" id="pg-alice" aria-live="polite"></div>
+          <form class="pg-form" data-user="alice"><input aria-label="Alice's message" placeholder="Message Bob" maxlength="500" autocomplete="off" disabled><button disabled>Send</button></form>
+        </div>
+        <div class="pg-col pg-relay">
+          <div class="pg-head"><strong>Relay</strong><small>everything it ever sees</small></div>
+          <div class="pg-msgs" id="pg-relay"></div>
+        </div>
+        <div class="pg-col">
+          <div class="pg-head"><strong>Bob</strong><small>his device</small></div>
+          <div class="pg-msgs" id="pg-bob" aria-live="polite"></div>
+          <form class="pg-form" data-user="bob"><input aria-label="Bob's message" placeholder="Message Alice" maxlength="500" autocomplete="off" disabled><button disabled>Send</button></form>
+        </div>
+      </div>
+      <div class="pg-safety" id="pg-safety"></div>
+    </div>
+
+    <h3>Things to try</h3>
+    <ul>
+      <li><strong>Reorder.</strong> Untick automatic delivery, send three messages, then deliver them in any order. They all decrypt.</li>
+      <li><strong>Tamper.</strong> Use <em>Tamper</em> to flip one bit. The receiver rejects the message, and the conversation keeps working.</li>
+      <li><strong>Replay.</strong> Deliver a message a second time. It is refused, because each message key works only once.</li>
+      <li><strong>Watch the ratchet.</strong> The ratchet key in the header changes every time the conversation changes direction.</li>
+    </ul>
+
+    <details class="local">
+      <summary>Run it on your own machine (CLI chat, 56 tests, narrated demo)</summary>
+      <p class="sub">Requires Python 3.10 or newer.</p>
 <pre><code>git clone https://github.com/Dreams0809/e2ee-messenger.git
 cd e2ee-messenger
 python -m venv .venv
@@ -223,6 +302,7 @@ pip install -r requirements.txt
 python demo.py                   # narrated demo: what the relay can and cannot see
 python -m pytest -v              # 56 tests</code></pre>
     <p>For a real chat, run the relay with <code>python -m messenger.server --log-traffic</code> in one terminal and a client with <code>python -m messenger.cli --user alice</code> in two others. The relay's log shows only ciphertext.</p>
+    </details>
   </section>
 
   <section id="refs">
@@ -243,6 +323,120 @@ python -m pytest -v              # 56 tests</code></pre>
     <a href="https://www.linkedin.com/in/bryanedm">LinkedIn</a>
   </div>
 </footer>
+
+<script>
+(() => {
+  const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/";
+  const MODULES = ["__init__.py", "primitives.py", "handshake.py", "ratchet.py", "safety.py"];
+  // Served next to the site when previewing the repo locally; otherwise from the repo on GitHub.
+  const SOURCES = ["../messenger/", "https://raw.githubusercontent.com/Dreams0809/e2ee-messenger/main/messenger/"];
+
+  const $ = (id) => document.getElementById(id);
+  const status = $("pg-status");
+  const panes = { alice: $("pg-alice"), bob: $("pg-bob") };
+  const relay = $("pg-relay");
+  const forms = document.querySelectorAll(".pg-form");
+  const NAME = { alice: "Alice", bob: "Bob" };
+  let pg = null, lastKey = { alice: null, bob: null };
+
+  function setStatus(text, cls) { status.textContent = text; status.className = "pg-status" + (cls ? " " + cls : ""); }
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function add(pane, node) { pane.appendChild(node); pane.scrollTop = pane.scrollHeight; }
+  const short = (hex) => hex.slice(0, 16) + "…";
+
+  async function fetchModule(name) {
+    for (const base of SOURCES) {
+      try { const r = await fetch(base + name, { cache: "no-cache" }); if (r.ok) return await r.text(); } catch (_) {}
+    }
+    throw new Error("could not download messenger/" + name);
+  }
+
+  function loadScript(src) {
+    return new Promise((ok, fail) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => fail(new Error("could not load " + src)); document.head.appendChild(s); });
+  }
+
+  async function boot() {
+    try {
+      await loadScript(PYODIDE + "pyodide.js");
+      const py = await loadPyodide({ indexURL: PYODIDE });
+      setStatus("Loading the cryptography library…");
+      await py.loadPackage("cryptography");
+      setStatus("Loading this project's code…");
+      py.FS.mkdirTree("/home/pyodide/messenger");
+      const files = await Promise.all(MODULES.map(fetchModule));
+      MODULES.forEach((m, i) => py.FS.writeFile("/home/pyodide/messenger/" + m, files[i]));
+      const glue = await (await fetch("playground.py", { cache: "no-cache" })).text();
+      py.runPython(glue);
+      pg = py.globals.get("playground");
+      start(JSON.parse(pg.reset()));
+      forms.forEach((f) => f.querySelectorAll("input,button").forEach((x) => (x.disabled = false)));
+      $("pg-reset").disabled = false;
+    } catch (e) {
+      setStatus("The live demo could not load in this browser (" + e.message + "). You can still run it locally; see below.", "err");
+    }
+  }
+
+  function start(info) {
+    for (const u of ["alice", "bob"]) panes[u].replaceChildren();
+    relay.replaceChildren();
+    lastKey = { alice: null, bob: null };
+    setStatus("Ready. Fresh keys generated; the handshake is done. Send a message from either side.", "ok");
+    add(relay, el("div", "pg-note", "Bob published his prekey bundle (public keys only). Alice fetched it, checked the signature on prekey " + short(info.signed_prekey) + ", and ran X3DH with ephemeral key " + short(info.ephemeral) + "."));
+    add(panes.alice, el("div", "pg-note", "Session with Bob established. Derived secret matches Bob's: " + (info.secrets_match ? "yes" : "NO") + "."));
+    add(panes.bob, el("div", "pg-note", "Session with Alice established. Bob can reply once Alice's first message arrives."));
+    const s = $("pg-safety");
+    s.replaceChildren("Safety number on Alice's screen: ", el("code", null, info.safety_alice), " · on Bob's: ", el("code", null, info.safety_bob), info.safety_alice === info.safety_bob ? " — they match, so the relay did not swap keys." : " — MISMATCH.");
+  }
+
+  function deliver(pkt, card, tamper) {
+    const res = JSON.parse(pg.deliver(pkt.id, tamper));
+    if (res.ok) add(panes[res.to], el("div", "pg-msg in", res.text));
+    else add(panes[res.to], el("div", "pg-note bad", NAME[res.to] + "'s app " + res.error + (tamper ? " (the relay flipped a bit)" : "")));
+    const acts = card.querySelector(".acts");
+    acts.replaceChildren(
+      el("span", "state", tamper ? "tampered copy delivered" : "delivered"),
+      button(tamper && !res.ok ? "Deliver original" : "Replay", () => deliver(pkt, card, false))
+    );
+  }
+
+  function button(label, fn) { const b = el("button", null, label); b.type = "button"; b.onclick = fn; return b; }
+
+  function onPacket(pkt) {
+    const card = el("div", "pg-pkt");
+    const meta = el("div", "meta");
+    meta.append(el("span", null, "#" + pkt.id + " " + NAME[pkt.from] + " → " + NAME[pkt.to]), el("span", null, pkt.size + " bytes"));
+    const dl = el("dl");
+    const keyDd = el("dd", null, short(pkt.ratchet_pub) + " ");
+    if (lastKey[pkt.from] !== pkt.ratchet_pub) { keyDd.append(el("span", "new", lastKey[pkt.from] ? "new key" : "first key")); lastKey[pkt.from] = pkt.ratchet_pub; }
+    dl.append(el("dt", null, "ratchet key"), keyDd, el("dt", null, "msg #"), el("dd", null, pkt.n + " (prev chain " + pkt.pn + ")"), el("dt", null, "ciphertext"), el("dd", null, pkt.hex.slice(80, 128) + "…"));
+    const acts = el("div", "acts");
+    acts.append(button("Deliver", () => deliver(pkt, card, false)), button("Tamper", () => deliver(pkt, card, true)));
+    card.append(meta, dl, acts);
+    add(relay, card);
+    if ($("pg-auto").checked) deliver(pkt, card, false);
+  }
+
+  forms.forEach((form) => form.addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const input = form.querySelector("input"), user = form.dataset.user, text = input.value.trim();
+    if (!text || !pg) return;
+    const res = JSON.parse(pg.send(user, text));
+    if (res.error) {
+      add(panes[user], el("div", "pg-note bad", res.error.includes("before receiving") ? "Not yet: Bob's sending chain starts when Alice's first message reaches him." : res.error));
+      return;
+    }
+    add(panes[user], el("div", "pg-msg out", text));
+    input.value = "";
+    onPacket(res);
+  }));
+
+  $("pg-reset").onclick = () => { if (pg) start(JSON.parse(pg.reset())); };
+
+  // Load only when the section is near, so the rest of the page stays fast.
+  const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { io.disconnect(); boot(); } }, { rootMargin: "600px" });
+  io.observe($("pg"));
+})();
+</script>
 
 </body>
 </html>
