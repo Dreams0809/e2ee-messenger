@@ -1,6 +1,6 @@
 # E2EE Messenger
 
-[![tests](https://github.com/Dreams0809/e2ee-messenger/actions/workflows/tests.yml/badge.svg)](https://github.com/Dreams0809/e2ee-messenger/actions/workflows/tests.yml)
+[![tests](https://github.com/brybuilder123/e2ee-messenger/actions/workflows/tests.yml/badge.svg)](https://github.com/brybuilder123/e2ee-messenger/actions/workflows/tests.yml)
 
 An educational end-to-end encrypted messenger in Python, inspired by the Signal
 protocol: X3DH-style key agreement, the Double Ratchet, and an untrusted relay

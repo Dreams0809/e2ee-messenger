@@ -132,7 +132,7 @@
       <a href="#tests">Tests</a>
       <a href="#threat">Threat model</a>
       <a href="#run">Try it</a>
-      <a href="https://github.com/Dreams0809/e2ee-messenger">GitHub</a>
+      <a href="https://github.com/brybuilder123/e2ee-messenger">GitHub</a>
     </nav>
   </div>
 </header>
@@ -144,7 +144,7 @@
     <h1>An end-to-end encrypted messenger, built from the primitives up.</h1>
     <p class="lead">A Python implementation of Signal-style key agreement (X3DH) and the Double Ratchet, built one layer at a time. Every security claim is backed by an automated test, and every limitation is documented.</p>
     <div class="btns">
-      <a class="primary" href="https://github.com/Dreams0809/e2ee-messenger">View source on GitHub</a>
+      <a class="primary" href="https://github.com/brybuilder123/e2ee-messenger">View source on GitHub</a>
       <a href="#run">Try it</a>
       <a href="#how">See how it works</a>
     </div>
@@ -294,7 +294,7 @@ shared_secret = HKDF( 0xFF*32 || DH1 || DH2 || DH3 || DH4 )</code></pre>
     <details class="local">
       <summary>Run it on your own machine (CLI chat, 56 tests, narrated demo)</summary>
       <p class="sub">Requires Python 3.10 or newer.</p>
-<pre><code>git clone https://github.com/Dreams0809/e2ee-messenger.git
+<pre><code>git clone https://github.com/brybuilder123/e2ee-messenger.git
 cd e2ee-messenger
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\Activate.ps1
@@ -319,7 +319,7 @@ python -m pytest -v              # 56 tests</code></pre>
 <footer>
   <div class="wrap">
     Built by <strong>Bryan Edmonson</strong> &middot;
-    <a href="https://github.com/Dreams0809/e2ee-messenger">Source</a> &middot;
+    <a href="https://github.com/brybuilder123/e2ee-messenger">Source</a> &middot;
     <a href="https://www.linkedin.com/in/bryanedm">LinkedIn</a>
   </div>
 </footer>
@@ -329,7 +329,7 @@ python -m pytest -v              # 56 tests</code></pre>
   const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.27.2/full/";
   const MODULES = ["__init__.py", "primitives.py", "handshake.py", "ratchet.py", "safety.py"];
   // Served next to the site when previewing the repo locally; otherwise from the repo on GitHub.
-  const SOURCES = ["../messenger/", "https://raw.githubusercontent.com/Dreams0809/e2ee-messenger/main/messenger/"];
+  const SOURCES = ["../messenger/", "https://raw.githubusercontent.com/brybuilder123/e2ee-messenger/main/messenger/"];
 
   const $ = (id) => document.getElementById(id);
   const status = $("pg-status");
